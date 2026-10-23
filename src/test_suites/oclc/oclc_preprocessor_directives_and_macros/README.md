@@ -20,6 +20,11 @@ OpenCL C functionality.
 * Goal: Verify that `__OPENCL_C_VERSION__` macro returns a valid number modified by the values of build options -cl-std=CLX.Y.
 * Description: Run OpenCL C kernel that assigns the value of macro to the integer buffer.
 * Expectations: Output buffer is compared against reference value computed on the host.
+* Parameters:
+  * `-cl-std=CL1.2`
+  * `-cl-std=CL2.0` - optional in OpenCL 3.0; skipped if the compiler rejects it
+  * `-cl-std=CL3.0`
+  * no `-cl-std` option
 
 ### `__OPENCL_VERSION__`
 * Status: TODO
