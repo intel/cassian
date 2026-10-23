@@ -75,6 +75,7 @@ public:
 
   bool is_feature_supported(Feature feature) const override;
   int get_device_property(DeviceProperty property) const override;
+  std::vector<std::string> get_openclc_versions() const override;
   std::string name() const override;
   std::vector<uint8_t> create_program_and_get_native_binary(
       const std::string &source, const std::string &build_options,

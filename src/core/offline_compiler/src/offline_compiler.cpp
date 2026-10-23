@@ -69,6 +69,13 @@ public:
             library_->get_function("oclocFreeOutput"))) {}
 };
 
+namespace {
+Ocloc &get_ocloc() {
+  static Ocloc ocloc;
+  return ocloc;
+}
+} // namespace
+
 std::string generate_spirv(uint32_t ip_version, const std::string &path,
                            const std::string &build_options, bool quiet) {
   static const std::string spv_file = "kernel.spv";
@@ -110,7 +117,7 @@ std::vector<OclocProduct> generate_offline_compiler_products(
     const std::string &build_options, const std::string &ocloc_cmd,
     const std::vector<const char *> &ocloc_options,
     const std::string &program_type, bool quiet) {
-  static Ocloc ocloc;
+  Ocloc &ocloc = get_ocloc();
   static const std::string_view log_file = "stdout.log";
   const char *src_file = "program.cl";
 
@@ -201,6 +208,41 @@ std::vector<OclocProduct> generate_offline_compiler_products(
     ocloc_products.push_back(std::move(new_product));
   }
   return ocloc_products;
+}
+
+std::vector<uint8_t> query_offline_compiler(uint32_t ip_version,
+                                            const std::string &query) {
+  Ocloc &ocloc = get_ocloc();
+
+  std::string device;
+  std::vector<const char *> args = {"ocloc", "query", query.c_str()};
+  if (ip_version != 0) {
+    device = std::to_string(ip_version);
+    args.push_back("-device");
+    args.push_back(device.c_str());
+  }
+
+  uint32_t num_outputs = 0;
+  uint8_t **data_outputs = nullptr;
+  uint64_t *len_outputs = nullptr;
+  char **name_outputs = nullptr;
+  auto _ = finally([&]() mutable {
+    ocloc.free(&num_outputs, &data_outputs, &len_outputs, &name_outputs);
+  });
+
+  const int status =
+      ocloc.invoke(args.size(), args.data(),     // ocloc args
+                   0, nullptr, nullptr, nullptr, // no sources
+                   0, nullptr, nullptr, nullptr, // no includes
+                   &num_outputs, &data_outputs, &len_outputs, &name_outputs);
+
+  // The query result is returned as an output named after the query.
+  for (uint32_t i = 0; status == 0 && i < num_outputs; i++) {
+    if (query == name_outputs[i]) {
+      return {data_outputs[i], data_outputs[i] + len_outputs[i]};
+    }
+  }
+  throw OfflineCompilerException("Offline compiler query " + query + " failed");
 }
 
 } // namespace cassian

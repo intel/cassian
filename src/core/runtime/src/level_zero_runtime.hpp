@@ -73,6 +73,7 @@ public:
 
   bool is_feature_supported(Feature feature) const override;
   int get_device_property(DeviceProperty property) const override;
+  std::vector<std::string> get_openclc_versions() const override;
 
   std::string name() const override;
 

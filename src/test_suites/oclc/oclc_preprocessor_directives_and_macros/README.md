@@ -22,7 +22,7 @@ OpenCL C functionality.
 * Expectations: Output buffer is compared against reference value computed on the host.
 * Parameters:
   * `-cl-std=CL1.2`
-  * `-cl-std=CL2.0` - optional in OpenCL 3.0; skipped if the compiler rejects it
+  * `-cl-std=CL2.0` - optional in OpenCL 3.0; skipped if the device does not report OpenCL C 2.0
   * `-cl-std=CL3.0`
   * no `-cl-std` option
 

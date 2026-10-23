@@ -58,6 +58,18 @@ std::vector<OclocProduct> generate_offline_compiler_products(
     const std::string &build_options, const std::string &ocloc_cmd,
     const std::vector<const char *> &ocloc_options,
     const std::string &program_type, bool quiet = false);
+
+/**
+ * Run ocloc query command, e.g. CL_DEVICE_OPENCL_C_ALL_VERSIONS.
+ *
+ * @param[in] ip_version device to query; 0 queries without a device filter.
+ * @param[in] query ocloc query option.
+ * @returns query result in the format of the matching clGetDeviceInfo query.
+ * @throws cassian::OfflineCompilerException Thrown if the query failed.
+ */
+std::vector<uint8_t> query_offline_compiler(uint32_t ip_version,
+                                            const std::string &query);
+
 /**
  * Exception class used when an offline compiler encounters a fatal error.
  */

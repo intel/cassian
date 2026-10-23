@@ -101,6 +101,10 @@ int DummyRuntime::get_device_property(const DeviceProperty /*property*/) const {
   return 0;
 }
 
+std::vector<std::string> DummyRuntime::get_openclc_versions() const {
+  return {"1.0", "1.1", "1.2", "2.0", "3.0"};
+}
+
 std::string DummyRuntime::name() const { return "Dummy"; }
 
 void DummyRuntime::run_kernel_common(

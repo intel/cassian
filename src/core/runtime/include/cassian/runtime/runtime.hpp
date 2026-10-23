@@ -949,6 +949,15 @@ public:
   virtual int get_device_property(DeviceProperty property) const = 0;
 
   /**
+   * Get OpenCL C versions supported by the device.
+   *
+   * @returns supported versions in "<major>.<minor>" format, e.g. "1.2".
+   * @throws cassian::RuntimeException Thrown if runtime encountered a fatal
+   * error.
+   */
+  virtual std::vector<std::string> get_openclc_versions() const = 0;
+
+  /**
    * Runtime name.
    *
    * @returns runtime name.

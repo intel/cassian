@@ -28,6 +28,9 @@ auto spv = cassian::generate_spirv_from_source(ip_version, source, build_options
   ocloc_cmd, ocloc_options, program_type, quiet)` — the general form: runs an
   arbitrary ocloc command and returns every artifact it produced as
   `std::vector<OclocProduct>` (`name` + `data`).
+* `query_offline_compiler(ip_version, query)` — runs `ocloc query` (e.g.
+  `CL_DEVICE_OPENCL_C_ALL_VERSIONS`) and returns the raw result, laid out like the
+  matching `clGetDeviceInfo` query.
 * `OfflineCompilerException` — thrown when ocloc cannot be loaded or the compilation
   fails. The compiler's own diagnostics are logged unless `quiet` is set.
 

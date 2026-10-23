@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <iterator>
 #include <string>
 #include <unordered_map>
@@ -1283,6 +1284,37 @@ int LevelZeroRuntime::get_device_property(const DeviceProperty property) const {
   default:
     throw RuntimeException("Failed to find device property");
   }
+}
+
+std::vector<std::string> LevelZeroRuntime::get_openclc_versions() const {
+  // Level Zero has no OpenCL C version query; OpenCL C is compiled for it by
+  // ocloc, so ask ocloc instead.
+  const auto ip_version =
+      static_cast<uint32_t>(get_device_property(DeviceProperty::ip_version));
+  std::vector<uint8_t> data;
+  try {
+    data =
+        query_offline_compiler(ip_version, "CL_DEVICE_OPENCL_C_ALL_VERSIONS");
+  } catch (const OfflineCompilerException &e) {
+    throw RuntimeException(e.what());
+  }
+
+  // The result is an array of cl_name_version: a cl_version followed by a
+  // 64-byte name. cl_version is major[31:22], minor[21:12], patch[11:0].
+  constexpr size_t name_size = 64;
+  constexpr size_t entry_size = sizeof(uint32_t) + name_size;
+  std::vector<std::string> versions;
+  for (size_t offset = 0; offset + entry_size <= data.size();
+       offset += entry_size) {
+    uint32_t version = 0;
+    std::memcpy(&version, data.data() + offset, sizeof(version));
+    versions.push_back(std::to_string(version >> 22) + "." +
+                       std::to_string((version >> 12) & 0x3ff));
+  }
+  if (versions.empty()) {
+    throw RuntimeException("Failed to get OpenCL C versions from ocloc");
+  }
+  return versions;
 }
 
 std::string LevelZeroRuntime::name() const { return "L0"; }

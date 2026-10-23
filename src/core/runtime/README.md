@@ -32,7 +32,10 @@ Handles — plain value types wrapping an opaque id: `Buffer`, `Image`, `Sampler
 * Dispatch — `set_kernel_argument()` overloads (scalar, `Buffer`, `Image`, `Sampler`,
   `LocalMemory`) and a family of `run_kernel()` overloads covering 1D/2D/3D global
   sizes, optional local size, and an explicit device index.
-* Capabilities — `is_feature_supported(Feature)`, `get_device_property(DeviceProperty)`.
+* Capabilities — `is_feature_supported(Feature)`, `get_device_property(DeviceProperty)`,
+  `get_openclc_versions()`. The latter uses `CL_DEVICE_OPENCL_C_ALL_VERSIONS` on
+  OpenCL; Level Zero has no equivalent, so it asks `ocloc` (see
+  [offline_compiler](../offline_compiler)), which compiles OpenCL C for it.
 
 Errors are reported as `RuntimeException`.
 
