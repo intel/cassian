@@ -949,13 +949,17 @@ public:
   virtual int get_device_property(DeviceProperty property) const = 0;
 
   /**
-   * Get OpenCL C versions supported by the device.
+   * Get OpenCL C versions supported by the selected compilation path.
    *
+   * @param[in] program_type "source" queries the runtime's source compiler
+   * (using ocloc as a proxy on Level Zero); other program types, e.g. "spirv",
+   * query ocloc, which compiles OpenCL C for them.
    * @returns supported versions in "<major>.<minor>" format, e.g. "1.2".
    * @throws cassian::RuntimeException Thrown if runtime encountered a fatal
    * error.
    */
-  virtual std::vector<std::string> get_openclc_versions() const = 0;
+  std::vector<std::string>
+  get_openclc_versions(const std::string &program_type) const;
 
   /**
    * Runtime name.
@@ -1032,6 +1036,8 @@ public:
   }
 
 protected:
+  virtual std::vector<std::string> get_source_openclc_versions() const;
+
   /**
    * Set value as a kernel argument.
    *

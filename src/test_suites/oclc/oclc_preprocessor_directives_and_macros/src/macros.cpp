@@ -39,7 +39,8 @@ std::vector<T> test_macro(const TestConfig &config, const std::vector<T> &input,
 
 bool is_openclc_version_supported(const TestConfig &config,
                                   const std::string &version) {
-  const auto versions = config.runtime()->get_openclc_versions();
+  const auto versions =
+      config.runtime()->get_openclc_versions(config.program_type());
   return std::find(versions.begin(), versions.end(), version) != versions.end();
 }
 
@@ -66,7 +67,7 @@ TEST_CASE("Preprocessor directives and macros", "") {
     std::vector<type::host_type> input(work_size);
     SECTION("__OPENCL_C_VERSION__") {
       // OpenCL 3.0 devices must support OpenCL C 1.2 and 3.0, while 2.0 is
-      // optional, so test it only if the device reports it.
+      // optional, so test it only if the selected compiler reports it.
       const std::initializer_list<std::tuple<std::string, int, bool>>
           oclc_version_std_list = {
               {"1.2", 120, false}, {"2.0", 200, true}, {"3.0", 300, false}};
@@ -78,7 +79,7 @@ TEST_CASE("Preprocessor directives and macros", "") {
               !is_openclc_version_supported(config, cl_std_value)) {
             ca::logging::info()
                 << "OpenCL C " << cl_std_value
-                << " is not supported by the device, skipping\n";
+                << " is not supported by the selected compiler, skipping\n";
             continue;
           }
           build_options << " -cl-std=CL" << cl_std_value;

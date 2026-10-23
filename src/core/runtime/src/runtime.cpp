@@ -11,9 +11,30 @@
 
 #include <cassian/fp_types/bfloat16.hpp>
 #include <cassian/fp_types/half.hpp>
+#include <cassian/offline_compiler/offline_compiler.hpp>
 #include <cassian/runtime/runtime.hpp>
 
 namespace cassian {
+
+std::vector<std::string>
+Runtime::get_openclc_versions(const std::string &program_type) const {
+  if (program_type == "source") {
+    return get_source_openclc_versions();
+  }
+  // Other program types (e.g. "spirv") are compiled from OpenCL C by ocloc.
+  const auto ip_version =
+      static_cast<uint32_t>(get_device_property(DeviceProperty::ip_version));
+  try {
+    return get_offline_compiler_openclc_versions(ip_version);
+  } catch (const OfflineCompilerException &e) {
+    throw RuntimeException(e.what());
+  }
+}
+
+std::vector<std::string> Runtime::get_source_openclc_versions() const {
+  throw RuntimeException("Compilation from source is not supported by " +
+                         name());
+}
 
 Buffer::Buffer(int device, std::uintptr_t id, size_t size)
     : device(device), id(id), size(size) {}

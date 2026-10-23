@@ -878,7 +878,7 @@ int OpenCLRuntime::get_device_property(const DeviceProperty property) const {
   }
 }
 
-std::vector<std::string> OpenCLRuntime::get_openclc_versions() const {
+std::vector<std::string> OpenCLRuntime::get_source_openclc_versions() const {
   const auto name_versions = cl_get_device_property<cl_name_version>(
       devices_[0], CL_DEVICE_OPENCL_C_ALL_VERSIONS);
   std::vector<std::string> versions;

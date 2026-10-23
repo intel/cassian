@@ -73,7 +73,6 @@ public:
 
   bool is_feature_supported(Feature feature) const override;
   int get_device_property(DeviceProperty property) const override;
-  std::vector<std::string> get_openclc_versions() const override;
 
   std::string name() const override;
 
@@ -87,6 +86,8 @@ public:
       const Kernel &kernel, std::array<size_t, 1> local_work_size) override;
 
 protected:
+  std::vector<std::string> get_source_openclc_versions() const override;
+
   void set_kernel_argument(const Kernel &kernel, int argument_index,
                            size_t argument_size, const void *argument) override;
   void run_kernel_common(int device, const Kernel &kernel,

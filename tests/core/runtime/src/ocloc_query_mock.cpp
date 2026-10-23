@@ -1,0 +1,90 @@
+/*
+ * Copyright (C) 2026 Intel Corporation
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ */
+
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <vector>
+
+#if defined(_WIN32)
+#define OCLOC_EXPORT extern "C" __declspec(dllexport)
+#else
+#define OCLOC_EXPORT extern "C"
+#endif
+
+namespace {
+std::vector<uint8_t> data;
+char query_name[] = "CL_DEVICE_OPENCL_C_ALL_VERSIONS";
+char log_name[] = "stdout.log";
+char log_data[] = "mock query diagnostic\n";
+uint8_t *outputs[2];
+uint64_t lengths[2];
+char *names[2];
+} // namespace
+
+OCLOC_EXPORT int
+oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
+            const uint8_t ** /*data_sources*/, const uint64_t * /*len_sources*/,
+            const char ** /*name_sources*/, uint32_t num_input_headers,
+            const uint8_t ** /*data_input_headers*/,
+            const uint64_t * /*len_input_headers*/,
+            const char ** /*name_input_headers*/, uint32_t *num_outputs,
+            uint8_t ***data_outputs, uint64_t **len_outputs,
+            char ***name_outputs) {
+  *num_outputs = 0;
+  if ((num_args != 3 && num_args != 5) || std::strcmp(args[0], "ocloc") != 0 ||
+      std::strcmp(args[1], "query") != 0 ||
+      std::strcmp(args[2], query_name) != 0 || num_sources != 0 ||
+      num_input_headers != 0 ||
+      (num_args == 5 && std::strcmp(args[3], "-device") != 0)) {
+    return -1;
+  }
+  const auto device = num_args == 5 ? std::strtoul(args[4], nullptr, 10) : 0;
+  data.clear();
+  for (const uint32_t major : {1u, 2u, 3u}) {
+    if (major == 2 && device != 1) {
+      continue;
+    }
+    const uint32_t minor = major == 1 ? 2 : 0;
+    const uint32_t version = (major << 22) | (minor << 12) | 7;
+    const size_t offset = data.size();
+    data.resize(offset + 68, 0xff);
+    std::memcpy(data.data() + offset, &version, sizeof(version));
+    std::memcpy(data.data() + offset + sizeof(version), "OpenCL C", 9);
+  }
+  if (device == 4) {
+    data.clear();
+  } else if (device == 5) {
+    data.resize(1);
+  } else if (device == 6) {
+    data.resize(69);
+  } else if (device == 7) {
+    data[sizeof(uint32_t)] = 'X';
+  }
+
+  outputs[0] = reinterpret_cast<uint8_t *>(log_data);
+  lengths[0] = sizeof(log_data);
+  names[0] = log_name;
+  outputs[1] = data.data();
+  lengths[1] = data.size();
+  names[1] = query_name;
+  *num_outputs = device == 8 ? 0 : (device == 3 ? 1 : 2);
+  *data_outputs = outputs;
+  *len_outputs = lengths;
+  *name_outputs = names;
+  return device == 2 ? -7 : 0;
+}
+
+OCLOC_EXPORT int oclocFreeOutput(uint32_t *num_outputs, uint8_t ***data_outputs,
+                                 uint64_t **len_outputs, char ***name_outputs) {
+  data.clear();
+  *num_outputs = 0;
+  *data_outputs = nullptr;
+  *len_outputs = nullptr;
+  *name_outputs = nullptr;
+  return 0;
+}

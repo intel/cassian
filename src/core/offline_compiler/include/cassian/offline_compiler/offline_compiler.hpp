@@ -9,6 +9,7 @@
 #define CASSIAN_OFFLINE_COMPILER_OFFLINE_COMPILER_HPP
 
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -60,15 +61,15 @@ std::vector<OclocProduct> generate_offline_compiler_products(
     const std::string &program_type, bool quiet = false);
 
 /**
- * Run ocloc query command, e.g. CL_DEVICE_OPENCL_C_ALL_VERSIONS.
+ * Query OpenCL C versions advertised by ocloc for the device.
  *
  * @param[in] ip_version device to query; 0 queries without a device filter.
- * @param[in] query ocloc query option.
- * @returns query result in the format of the matching clGetDeviceInfo query.
- * @throws cassian::OfflineCompilerException Thrown if the query failed.
+ * @returns supported versions in "<major>.<minor>" format, e.g. "1.2".
+ * @throws cassian::OfflineCompilerException Thrown if the query failed or
+ * returned invalid data. Includes ocloc diagnostics when available.
  */
-std::vector<uint8_t> query_offline_compiler(uint32_t ip_version,
-                                            const std::string &query);
+std::vector<std::string>
+get_offline_compiler_openclc_versions(uint32_t ip_version);
 
 /**
  * Exception class used when an offline compiler encounters a fatal error.

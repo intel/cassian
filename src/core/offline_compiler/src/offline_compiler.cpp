@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <iomanip>
 #include <memory>
 #include <sstream>
@@ -210,9 +211,10 @@ std::vector<OclocProduct> generate_offline_compiler_products(
   return ocloc_products;
 }
 
-std::vector<uint8_t> query_offline_compiler(uint32_t ip_version,
-                                            const std::string &query) {
+std::vector<std::string>
+get_offline_compiler_openclc_versions(uint32_t ip_version) {
   Ocloc &ocloc = get_ocloc();
+  const std::string query = "CL_DEVICE_OPENCL_C_ALL_VERSIONS";
 
   std::string device;
   std::vector<const char *> args = {"ocloc", "query", query.c_str()};
@@ -236,13 +238,64 @@ std::vector<uint8_t> query_offline_compiler(uint32_t ip_version,
                    0, nullptr, nullptr, nullptr, // no includes
                    &num_outputs, &data_outputs, &len_outputs, &name_outputs);
 
-  // The query result is returned as an output named after the query.
-  for (uint32_t i = 0; status == 0 && i < num_outputs; i++) {
+  std::vector<uint8_t> data;
+  std::string log;
+  bool found = false;
+  for (uint32_t i = 0; i < num_outputs; i++) {
     if (query == name_outputs[i]) {
-      return {data_outputs[i], data_outputs[i] + len_outputs[i]};
+      found = true;
+      if (len_outputs[i] != 0) {
+        data.assign(data_outputs[i], data_outputs[i] + len_outputs[i]);
+      }
+    } else if (std::string_view(name_outputs[i]) == "stdout.log" &&
+               len_outputs[i] != 0) {
+      log.assign(reinterpret_cast<const char *>(data_outputs[i]),
+                 len_outputs[i]);
+      if (log.back() == '\0') {
+        log.pop_back();
+      }
     }
   }
-  throw OfflineCompilerException("Offline compiler query " + query + " failed");
+
+  // cl_name_version contains a packed cl_version followed by a 64-byte name.
+  constexpr size_t entry_size = sizeof(uint32_t) + 64;
+  std::string error;
+  if (status != 0) {
+    error = "ocloc returned an error";
+  } else if (!found) {
+    error = "query output is missing";
+  } else if (data.empty() || data.size() % entry_size != 0) {
+    // ocloc can return success with an empty result for an invalid device.
+    error =
+        "invalid OpenCL C version data size: " + std::to_string(data.size());
+  }
+
+  std::vector<std::string> versions;
+  if (error.empty()) {
+    for (size_t offset = 0; offset < data.size(); offset += entry_size) {
+      constexpr char name[] = "OpenCL C";
+      if (std::memcmp(data.data() + offset + sizeof(uint32_t), name,
+                      sizeof(name)) != 0) {
+        error = "invalid OpenCL C version entry name";
+        break;
+      }
+      uint32_t version = 0;
+      std::memcpy(&version, data.data() + offset, sizeof(version));
+      versions.push_back(std::to_string(version >> 22) + "." +
+                         std::to_string((version >> 12) & 0x3ff));
+    }
+  }
+  if (!error.empty()) {
+    std::string message = "Offline compiler query " + query +
+                          " failed for device " +
+                          (ip_version == 0 ? "all" : device) + " (status " +
+                          std::to_string(status) + "): " + error;
+    if (!log.empty()) {
+      message += "\n" + log;
+    }
+    throw OfflineCompilerException(message);
+  }
+  return versions;
 }
 
 } // namespace cassian

@@ -22,9 +22,12 @@ OpenCL C functionality.
 * Expectations: Output buffer is compared against reference value computed on the host.
 * Parameters:
   * `-cl-std=CL1.2`
-  * `-cl-std=CL2.0` - optional in OpenCL 3.0; skipped if the device does not report OpenCL C 2.0
+  * `-cl-std=CL2.0` - optional in OpenCL 3.0; skipped if the selected compiler does not report OpenCL C 2.0
   * `-cl-std=CL3.0`
   * no `-cl-std` option
+* Version support is queried from the OpenCL device for source programs and from
+  ocloc for other program types (e.g. SPIR-V). Query failures are test failures,
+  not evidence that a language version is unsupported.
 
 ### `__OPENCL_VERSION__`
 * Status: TODO

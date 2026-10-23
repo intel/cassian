@@ -101,7 +101,7 @@ int DummyRuntime::get_device_property(const DeviceProperty /*property*/) const {
   return 0;
 }
 
-std::vector<std::string> DummyRuntime::get_openclc_versions() const {
+std::vector<std::string> DummyRuntime::get_source_openclc_versions() const {
   return {"1.0", "1.1", "1.2", "2.0", "3.0"};
 }
 
