@@ -29,7 +29,7 @@ protected:
   std::vector<std::string> get_source_openclc_versions() const override {
     ++source_queries;
     if (!source_supported) {
-      return Runtime::get_source_openclc_versions();
+      throw ca::RuntimeException("Compilation from source is not supported");
     }
     return {"2.0"};
   }

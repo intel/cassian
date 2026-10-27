@@ -26,6 +26,8 @@ uint64_t lengths[2];
 char *names[2];
 } // namespace
 
+// Function names are fixed by the ocloc C API, which cassian loads by name.
+// NOLINTBEGIN(readability-identifier-naming)
 OCLOC_EXPORT int
 oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
             const uint8_t ** /*data_sources*/, const uint64_t * /*len_sources*/,
@@ -88,3 +90,4 @@ OCLOC_EXPORT int oclocFreeOutput(uint32_t *num_outputs, uint8_t ***data_outputs,
   *name_outputs = nullptr;
   return 0;
 }
+// NOLINTEND(readability-identifier-naming)
