@@ -15,7 +15,8 @@ cassian_install_target(test_runtime)
 
 add_test(NAME test_runtime COMMAND test_runtime)
 
-add_library(ocloc_query_mock SHARED src/ocloc_query_mock.cpp)
+add_library(ocloc_query_mock SHARED src/ocloc_query_mock.cpp
+                                    src/ocloc_query_mock.hpp)
 set_target_properties(
   ocloc_query_mock
   PROPERTIES OUTPUT_NAME ocloc
@@ -26,23 +27,26 @@ if(WIN32)
   set_target_properties(ocloc_query_mock PROPERTIES OUTPUT_NAME ocloc64)
 endif()
 
-add_executable(test_openclc_versions src/main.cpp src/openclc_versions.cpp)
+add_executable(test_openclc_versions src/main.cpp src/openclc_versions.cpp
+                                     src/ocloc_query_mock.hpp)
 target_link_libraries(
   test_openclc_versions PRIVATE Catch2::Catch2 cassian::runtime
-                               cassian::offline_compiler cassian::utility)
+                                cassian::offline_compiler cassian::utility)
 add_dependencies(test_openclc_versions ocloc_query_mock)
-set_target_properties(test_openclc_versions PROPERTIES FOLDER tests/core/runtime)
+set_target_properties(test_openclc_versions PROPERTIES FOLDER
+                                                       tests/core/runtime)
 add_test(NAME test_openclc_versions COMMAND test_openclc_versions)
 
 if(UNIX)
   set_tests_properties(
-    test_openclc_versions PROPERTIES
-    ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:ocloc_query_mock>")
+    test_openclc_versions
+    PROPERTIES ENVIRONMENT
+               "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:ocloc_query_mock>")
 elseif(WIN32)
   add_custom_command(
     TARGET test_openclc_versions
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:ocloc_query_mock>
-            $<TARGET_FILE_DIR:test_openclc_versions>)
+    COMMAND
+      ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:ocloc_query_mock>
+      $<TARGET_FILE_DIR:test_openclc_versions>)
 endif()

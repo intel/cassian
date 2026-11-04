@@ -11,6 +11,8 @@
 #include <cstring>
 #include <vector>
 
+#include "ocloc_query_mock.hpp"
+
 #if defined(_WIN32)
 #define OCLOC_EXPORT extern "C" __declspec(dllexport)
 #else
@@ -62,10 +64,11 @@ oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
       (num_args == 5 && std::strcmp(args[3], "-device") != 0)) {
     return -1;
   }
-  const auto device = num_args == 5 ? std::strtoul(args[4], nullptr, 10) : 0;
+  const auto device = static_cast<MockDevice>(
+      num_args == 5 ? std::strtoul(args[4], nullptr, 10) : 0);
   data.clear();
   for (const uint32_t major : {1u, 2u, 3u}) {
-    if (major == 2 && device != 1) {
+    if (major == 2 && device != MockDevice::with_openclc_2_0) {
       continue;
     }
     const uint32_t minor = major == 1 ? 2 : 0;
@@ -78,13 +81,13 @@ oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
     const auto *bytes = reinterpret_cast<const uint8_t *>(&entry);
     data.insert(data.end(), bytes, bytes + sizeof(entry));
   }
-  if (device == 4) {
+  if (device == MockDevice::empty_output) {
     data.clear();
-  } else if (device == 5) {
+  } else if (device == MockDevice::truncated_output) {
     data.resize(1);
-  } else if (device == 6) {
+  } else if (device == MockDevice::trailing_byte) {
     data.resize(sizeof(ClNameVersion) + 1);
-  } else if (device == 7) {
+  } else if (device == MockDevice::invalid_name) {
     data[offsetof(ClNameVersion, name)] = 'X';
   }
 
@@ -94,11 +97,17 @@ oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
   outputs[1] = data.data();
   lengths[1] = data.size();
   names[1] = query_name;
-  *num_outputs = device == 8 ? 0 : (device == 3 ? 1 : 2);
+  if (device == MockDevice::no_outputs) {
+    *num_outputs = 0;
+  } else if (device == MockDevice::missing_output) {
+    *num_outputs = 1;
+  } else {
+    *num_outputs = 2;
+  }
   *data_outputs = outputs;
   *len_outputs = lengths;
   *name_outputs = names;
-  return device == 2 ? -7 : 0;
+  return device == MockDevice::ocloc_error ? mock_ocloc_error_status : 0;
 }
 
 OCLOC_EXPORT int oclocFreeOutput(uint32_t *num_outputs, uint8_t ***data_outputs,
