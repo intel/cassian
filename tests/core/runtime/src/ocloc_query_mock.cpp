@@ -5,6 +5,7 @@
  *
  */
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -17,6 +18,22 @@
 #endif
 
 namespace {
+// Mirror cl_name_version and CL_MAKE_VERSION from CL/cl.h.
+constexpr size_t cl_name_version_max_name_size = 64;
+struct ClNameVersion {
+  uint32_t version;
+  char name[cl_name_version_max_name_size];
+};
+
+constexpr uint32_t cl_version_minor_bits = 10;
+constexpr uint32_t cl_version_patch_bits = 12;
+
+constexpr uint32_t cl_make_version(uint32_t major, uint32_t minor,
+                                   uint32_t patch) {
+  return (major << (cl_version_minor_bits + cl_version_patch_bits)) |
+         (minor << cl_version_patch_bits) | patch;
+}
+
 std::vector<uint8_t> data;
 char query_name[] = "CL_DEVICE_OPENCL_C_ALL_VERSIONS";
 char log_name[] = "stdout.log";
@@ -52,20 +69,23 @@ oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
       continue;
     }
     const uint32_t minor = major == 1 ? 2 : 0;
-    const uint32_t version = (major << 22) | (minor << 12) | 7;
-    const size_t offset = data.size();
-    data.resize(offset + 68, 0xff);
-    std::memcpy(data.data() + offset, &version, sizeof(version));
-    std::memcpy(data.data() + offset + sizeof(version), "OpenCL C", 9);
+    ClNameVersion entry{};
+    // Fill the name past its terminator so the decoder must stop there.
+    std::memset(entry.name, 0xff, sizeof(entry.name));
+    constexpr char name[] = "OpenCL C";
+    std::memcpy(entry.name, name, sizeof(name));
+    entry.version = cl_make_version(major, minor, 7);
+    const auto *bytes = reinterpret_cast<const uint8_t *>(&entry);
+    data.insert(data.end(), bytes, bytes + sizeof(entry));
   }
   if (device == 4) {
     data.clear();
   } else if (device == 5) {
     data.resize(1);
   } else if (device == 6) {
-    data.resize(69);
+    data.resize(sizeof(ClNameVersion) + 1);
   } else if (device == 7) {
-    data[sizeof(uint32_t)] = 'X';
+    data[offsetof(ClNameVersion, name)] = 'X';
   }
 
   outputs[0] = reinterpret_cast<uint8_t *>(log_data);

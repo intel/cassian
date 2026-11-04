@@ -75,6 +75,29 @@ Ocloc &get_ocloc() {
   static Ocloc ocloc;
   return ocloc;
 }
+
+// Mirror cl_name_version and the cl_version bit layout from CL/cl.h. The
+// OpenCL headers are only available with BUILD_OCL, which this library does
+// not require.
+constexpr size_t cl_name_version_max_name_size = 64;
+struct ClNameVersion {
+  uint32_t version;
+  char name[cl_name_version_max_name_size];
+};
+static_assert(sizeof(ClNameVersion) ==
+              sizeof(uint32_t) + cl_name_version_max_name_size);
+
+constexpr uint32_t cl_version_minor_bits = 10;
+constexpr uint32_t cl_version_patch_bits = 12;
+constexpr uint32_t cl_version_minor_mask = (1U << cl_version_minor_bits) - 1;
+
+constexpr uint32_t cl_version_major(uint32_t version) {
+  return version >> (cl_version_minor_bits + cl_version_patch_bits);
+}
+
+constexpr uint32_t cl_version_minor(uint32_t version) {
+  return (version >> cl_version_patch_bits) & cl_version_minor_mask;
+}
 } // namespace
 
 std::string generate_spirv(uint32_t ip_version, const std::string &path,
@@ -257,8 +280,8 @@ get_offline_compiler_openclc_versions(uint32_t ip_version) {
     }
   }
 
-  // cl_name_version contains a packed cl_version followed by a 64-byte name.
-  constexpr size_t entry_size = sizeof(uint32_t) + 64;
+  // The query result is an array of cl_name_version.
+  constexpr size_t entry_size = sizeof(ClNameVersion);
   std::string error;
   if (status != 0) {
     error = "ocloc returned an error";
@@ -273,16 +296,15 @@ get_offline_compiler_openclc_versions(uint32_t ip_version) {
   std::vector<std::string> versions;
   if (error.empty()) {
     for (size_t offset = 0; offset < data.size(); offset += entry_size) {
+      ClNameVersion entry{};
+      std::memcpy(&entry, data.data() + offset, entry_size);
       constexpr char name[] = "OpenCL C";
-      if (std::memcmp(data.data() + offset + sizeof(uint32_t), name,
-                      sizeof(name)) != 0) {
+      if (std::memcmp(entry.name, name, sizeof(name)) != 0) {
         error = "invalid OpenCL C version entry name";
         break;
       }
-      uint32_t version = 0;
-      std::memcpy(&version, data.data() + offset, sizeof(version));
-      versions.push_back(std::to_string(version >> 22) + "." +
-                         std::to_string((version >> 12) & 0x3ff));
+      versions.push_back(std::to_string(cl_version_major(entry.version)) + "." +
+                         std::to_string(cl_version_minor(entry.version)));
     }
   }
   if (!error.empty()) {
