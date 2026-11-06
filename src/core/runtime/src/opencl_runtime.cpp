@@ -24,6 +24,7 @@
 #include <cassian/runtime/feature.hpp>
 #include <cassian/runtime/image_properties.hpp>
 #include <cassian/runtime/opencl_utils.hpp>
+#include <cassian/runtime/openclc_utils.hpp>
 #include <cassian/runtime/program_descriptor.hpp>
 #include <cassian/runtime/property_checks.hpp>
 #include <cassian/runtime/runtime.hpp>
@@ -879,6 +880,19 @@ int OpenCLRuntime::get_device_property(const DeviceProperty property) const {
 }
 
 std::vector<std::string> OpenCLRuntime::get_source_openclc_versions() const {
+  const auto get_device_string = [this](cl_device_info param_name) {
+    const auto chars = cl_get_device_property<char>(devices_[0], param_name);
+    return std::string(chars.begin(),
+                       std::find(chars.begin(), chars.end(), '\0'));
+  };
+  // CL_DEVICE_OPENCL_C_ALL_VERSIONS is new in OpenCL 3.0.
+  const auto device_version = get_device_string(CL_DEVICE_VERSION);
+  if (device_version.starts_with("OpenCL 1.") ||
+      device_version.starts_with("OpenCL 2.")) {
+    return get_pre_opencl_3_0_openclc_versions(
+        get_device_string(CL_DEVICE_OPENCL_C_VERSION));
+  }
+
   const auto name_versions = cl_get_device_property<cl_name_version>(
       devices_[0], CL_DEVICE_OPENCL_C_ALL_VERSIONS);
   std::vector<std::string> versions;

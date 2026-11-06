@@ -34,9 +34,10 @@ Handles — plain value types wrapping an opaque id: `Buffer`, `Image`, `Sampler
   sizes, optional local size, and an explicit device index.
 * Capabilities — `is_feature_supported(Feature)`, `get_device_property(DeviceProperty)`,
   `get_openclc_versions(program_type)`. For `"source"`, the latter uses
-  `CL_DEVICE_OPENCL_C_ALL_VERSIONS` on OpenCL; Level Zero has no such query and
-  uses `ocloc` as a proxy. Other program types (e.g. `"spirv"`) are compiled from
-  OpenCL C by `ocloc`, so they ask `ocloc` (see
+  `CL_DEVICE_OPENCL_C_ALL_VERSIONS` on OpenCL (before OpenCL 3.0, which has no
+  such query: `CL_DEVICE_OPENCL_C_VERSION` and all earlier versions); Level Zero
+  has no such query and uses `ocloc` as a proxy. Other program types (e.g.
+  `"spirv"`) are compiled from OpenCL C by `ocloc`, so they ask `ocloc` (see
   [offline_compiler](../offline_compiler)) on either runtime.
 
 Errors are reported as `RuntimeException`.

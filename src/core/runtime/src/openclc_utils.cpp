@@ -5,9 +5,13 @@
  *
  */
 
+#include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <cassian/runtime/openclc_utils.hpp>
+#include <cassian/runtime/runtime.hpp>
 
 namespace cassian {
 
@@ -41,6 +45,34 @@ std::string to_string(const AtomicMemoryOrder memory_order) {
   default:
     return "unknown";
   }
+}
+
+std::vector<std::string>
+get_pre_opencl_3_0_openclc_versions(const std::string &opencl_c_version) {
+  const std::string prefix = "OpenCL C ";
+  std::pair<int, int> max_version;
+  char dot = 0;
+  bool valid = opencl_c_version.starts_with(prefix);
+  if (valid) {
+    std::istringstream stream(opencl_c_version.substr(prefix.size()));
+    valid = static_cast<bool>(stream >> max_version.first >> dot >>
+                              max_version.second) &&
+            dot == '.' && max_version.first < 3;
+  }
+  if (!valid) {
+    throw RuntimeException("Unexpected pre-OpenCL 3.0 OpenCL C version: " +
+                           opencl_c_version);
+  }
+
+  std::vector<std::string> versions;
+  for (const auto &version :
+       {std::pair{1, 0}, std::pair{1, 1}, std::pair{1, 2}, std::pair{2, 0}}) {
+    if (version <= max_version) {
+      versions.push_back(std::to_string(version.first) + "." +
+                         std::to_string(version.second));
+    }
+  }
+  return versions;
 }
 
 } // namespace cassian

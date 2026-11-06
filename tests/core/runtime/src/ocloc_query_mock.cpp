@@ -20,11 +20,12 @@
 #endif
 
 namespace {
-// Mirror cl_name_version and CL_MAKE_VERSION from CL/cl.h.
-constexpr size_t cl_name_version_max_name_size = 64;
-struct ClNameVersion {
+// Mirror ocloc_name_version from ocloc_api.h and CL_MAKE_VERSION from CL/cl.h,
+// which ocloc uses to encode the version.
+constexpr size_t ocloc_name_version_max_name_size = 64;
+struct OclocNameVersion {
   uint32_t version;
-  char name[cl_name_version_max_name_size];
+  char name[ocloc_name_version_max_name_size];
 };
 
 constexpr uint32_t cl_version_minor_bits = 10;
@@ -72,7 +73,7 @@ oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
       continue;
     }
     const uint32_t minor = major == 1 ? 2 : 0;
-    ClNameVersion entry{};
+    OclocNameVersion entry{};
     // Fill the name past its terminator so the decoder must stop there.
     std::memset(entry.name, 0xff, sizeof(entry.name));
     constexpr char name[] = "OpenCL C";
@@ -86,9 +87,9 @@ oclocInvoke(unsigned int num_args, const char *args[], uint32_t num_sources,
   } else if (device == MockDevice::truncated_output) {
     data.resize(1);
   } else if (device == MockDevice::trailing_byte) {
-    data.resize(sizeof(ClNameVersion) + 1);
+    data.resize(sizeof(OclocNameVersion) + 1);
   } else if (device == MockDevice::invalid_name) {
-    data[offsetof(ClNameVersion, name)] = 'X';
+    data[offsetof(OclocNameVersion, name)] = 'X';
   }
 
   outputs[0] = reinterpret_cast<uint8_t *>(log_data);

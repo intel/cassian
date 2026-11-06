@@ -76,16 +76,17 @@ Ocloc &get_ocloc() {
   return ocloc;
 }
 
-// Mirror cl_name_version and the cl_version bit layout from CL/cl.h. The
-// OpenCL headers are only available with BUILD_OCL, which this library does
-// not require.
-constexpr size_t cl_name_version_max_name_size = 64;
-struct ClNameVersion {
+// Mirror ocloc_name_version from ocloc_api.h, which is not available here (see
+// Ocloc above). ocloc encodes the version with CL_MAKE_VERSION, so decode it
+// with the cl_version bit layout from CL/cl.h. The OpenCL headers are only
+// available with BUILD_OCL, which this library does not require.
+constexpr size_t ocloc_name_version_max_name_size = 64;
+struct OclocNameVersion {
   uint32_t version;
-  char name[cl_name_version_max_name_size];
+  char name[ocloc_name_version_max_name_size];
 };
-static_assert(sizeof(ClNameVersion) ==
-              sizeof(uint32_t) + cl_name_version_max_name_size);
+static_assert(sizeof(OclocNameVersion) ==
+              sizeof(uint32_t) + ocloc_name_version_max_name_size);
 
 constexpr uint32_t cl_version_minor_bits = 10;
 constexpr uint32_t cl_version_patch_bits = 12;
@@ -280,8 +281,8 @@ get_offline_compiler_openclc_versions(uint32_t ip_version) {
     }
   }
 
-  // The query result is an array of cl_name_version.
-  constexpr size_t entry_size = sizeof(ClNameVersion);
+  // The query result is an array of ocloc_name_version.
+  constexpr size_t entry_size = sizeof(OclocNameVersion);
   std::string error;
   if (status != 0) {
     error = "ocloc returned an error";
@@ -296,7 +297,7 @@ get_offline_compiler_openclc_versions(uint32_t ip_version) {
   std::vector<std::string> versions;
   if (error.empty()) {
     for (size_t offset = 0; offset < data.size(); offset += entry_size) {
-      ClNameVersion entry{};
+      OclocNameVersion entry{};
       std::memcpy(&entry, data.data() + offset, entry_size);
       constexpr char name[] = "OpenCL C";
       if (std::memcmp(entry.name, name, sizeof(name)) != 0) {

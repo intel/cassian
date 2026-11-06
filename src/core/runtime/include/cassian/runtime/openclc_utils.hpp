@@ -72,6 +72,22 @@ bool check_optional_openclc_macro(Runtime *runtime,
 bool check_optional_openclc_feature_support(Runtime *runtime,
                                             const std::string &program_type,
                                             const std::string &feature_macro);
+
+/**
+ * Get OpenCL C versions supported by a device older than OpenCL 3.0.
+ *
+ * Such devices have no CL_DEVICE_OPENCL_C_ALL_VERSIONS query. They report only
+ * their highest OpenCL C version, in CL_DEVICE_OPENCL_C_VERSION, and support
+ * all earlier versions.
+ *
+ * @param[in] opencl_c_version CL_DEVICE_OPENCL_C_VERSION value, e.g.
+ * "OpenCL C 1.2 <vendor-specific information>".
+ * @returns supported versions in "<major>.<minor>" format, e.g. "1.2".
+ * @throws cassian::RuntimeException Thrown if opencl_c_version is malformed or
+ * not older than OpenCL C 3.0.
+ */
+std::vector<std::string>
+get_pre_opencl_3_0_openclc_versions(const std::string &opencl_c_version);
 } // namespace cassian
 
 #endif

@@ -7,6 +7,7 @@
 
 #include <cassian/offline_compiler/offline_compiler.hpp>
 #include <cassian/runtime/mocks/dummy_runtime.hpp>
+#include <cassian/runtime/openclc_utils.hpp>
 #include <catch2/catch.hpp>
 
 #include "ocloc_query_mock.hpp"
@@ -128,4 +129,22 @@ TEST_CASE("Offline OpenCL C query errors do not require a log output",
   REQUIRE_THROWS_WITH(ca::get_offline_compiler_openclc_versions(ip_version),
                       Catch::Contains("device " + std::to_string(ip_version)) &&
                           Catch::Contains("query output is missing"));
+}
+
+TEST_CASE("Pre-OpenCL 3.0 devices support all earlier OpenCL C versions",
+          "[openclc_versions]") {
+  REQUIRE(ca::get_pre_opencl_3_0_openclc_versions("OpenCL C 1.0") ==
+          std::vector<std::string>{"1.0"});
+  REQUIRE(ca::get_pre_opencl_3_0_openclc_versions("OpenCL C 1.2 vendor") ==
+          std::vector<std::string>{"1.0", "1.1", "1.2"});
+  REQUIRE(ca::get_pre_opencl_3_0_openclc_versions("OpenCL C 2.0 ") ==
+          std::vector<std::string>{"1.0", "1.1", "1.2", "2.0"});
+  for (const std::string invalid :
+       {"", "OpenCL C", "OpenCL C 1", "OpenCL C 1,2", "OpenCL 1.2",
+        "OpenCL C 3.0"}) {
+    DYNAMIC_SECTION("Invalid: '" << invalid << "'") {
+      REQUIRE_THROWS_AS(ca::get_pre_opencl_3_0_openclc_versions(invalid),
+                        ca::RuntimeException);
+    }
+  }
 }
