@@ -141,7 +141,8 @@ TEST_CASE("Pre-OpenCL 3.0 devices support all earlier OpenCL C versions",
           std::vector<std::string>{"1.0", "1.1", "1.2", "2.0"});
   for (const std::string invalid :
        {"", "OpenCL C", "OpenCL C 1", "OpenCL C 1,2", "OpenCL 1.2",
-        "OpenCL C 3.0"}) {
+        "OpenCL C 3.0", "OpenCL C 0.0", "OpenCL C -1.2", "OpenCL C 2.-1",
+        "OpenCL C 2.0garbage"}) {
     DYNAMIC_SECTION("Invalid: '" << invalid << "'") {
       REQUIRE_THROWS_AS(ca::get_pre_opencl_3_0_openclc_versions(invalid),
                         ca::RuntimeException);
