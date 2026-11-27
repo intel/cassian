@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021-2023 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -80,6 +80,14 @@ std::string to_string(const Feature feature) {
     return "integer_dp4a_packed";
   case Feature::non_uniform_work_group:
     return "non_uniform_work_group";
+  case Feature::fp32_denormals:
+    return "fp32_denormals";
+  case Feature::fp16_denormals:
+    return "fp16_denormals";
+  case Feature::fp16_round_to_nearest:
+    return "fp16_round_to_nearest";
+  case Feature::fp16_round_to_zero:
+    return "fp16_round_to_zero";
   default:
     return "unknown";
   }

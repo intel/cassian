@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021-2023 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -53,7 +53,15 @@ enum class Feature {
   integer_dp4a,
   integer_dp4a_packed,
   non_uniform_work_group,
-  extended_bit_operations
+  extended_bit_operations,
+  // Floating-point configuration, portable across runtimes: OpenCL reads
+  // CL_DEVICE_SINGLE_FP_CONFIG / CL_DEVICE_HALF_FP_CONFIG, Level Zero reads
+  // ze_device_module_properties_t::fp32flags / fp16flags. The fp16_* features
+  // are false when fp16 is not supported.
+  fp32_denormals,
+  fp16_denormals,
+  fp16_round_to_nearest,
+  fp16_round_to_zero
 };
 
 /**

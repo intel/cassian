@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -164,6 +164,30 @@ TEST_CASE("to_string") {
     const ca::Feature input = ca::Feature::fp64_atomics_local_min_max;
     const std::string output = cassian::to_string(input);
     const std::string expected = "fp64_atomics_local_min_max";
+    REQUIRE(output == expected);
+  }
+  SECTION("fp32_denormals") {
+    const ca::Feature input = ca::Feature::fp32_denormals;
+    const std::string output = cassian::to_string(input);
+    const std::string expected = "fp32_denormals";
+    REQUIRE(output == expected);
+  }
+  SECTION("fp16_denormals") {
+    const ca::Feature input = ca::Feature::fp16_denormals;
+    const std::string output = cassian::to_string(input);
+    const std::string expected = "fp16_denormals";
+    REQUIRE(output == expected);
+  }
+  SECTION("fp16_round_to_nearest") {
+    const ca::Feature input = ca::Feature::fp16_round_to_nearest;
+    const std::string output = cassian::to_string(input);
+    const std::string expected = "fp16_round_to_nearest";
+    REQUIRE(output == expected);
+  }
+  SECTION("fp16_round_to_zero") {
+    const ca::Feature input = ca::Feature::fp16_round_to_zero;
+    const std::string output = cassian::to_string(input);
+    const std::string expected = "fp16_round_to_zero";
     REQUIRE(output == expected);
   }
 }

@@ -1,5 +1,5 @@
 #
-# Copyright (C) 2021 Intel Corporation
+# Copyright (C) 2021-2026 Intel Corporation
 #
 # SPDX-License-Identifier: MIT
 #
@@ -9,6 +9,19 @@ add_executable(test_runtime src/main.cpp src/runtime.cpp src/feature.cpp
 
 target_link_libraries(test_runtime PRIVATE Catch2::Catch2 cassian::runtime
                                            cassian::vector cassian::utility)
+
+if(BUILD_OCL)
+  target_sources(test_runtime PRIVATE src/fp_config_opencl.cpp)
+  target_include_directories(test_runtime SYSTEM
+                             PRIVATE "${OpenCL_INCLUDE_DIRS}")
+  target_compile_definitions(test_runtime PRIVATE CL_TARGET_OPENCL_VERSION=300)
+endif()
+
+if(BUILD_L0)
+  target_sources(test_runtime PRIVATE src/fp_config_level_zero.cpp)
+  target_include_directories(test_runtime SYSTEM
+                             PRIVATE "${LevelZero_INCLUDE_DIRS}")
+endif()
 
 set_target_properties(test_runtime PROPERTIES FOLDER tests/core)
 cassian_install_target(test_runtime)

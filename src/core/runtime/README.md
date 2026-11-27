@@ -46,10 +46,18 @@ Errors are reported as `RuntimeException`.
 
 * `feature.hpp` — `Feature`: optional capabilities a test may require (`fp16`, `fp64`,
   images, sampling, and the per-type/per-scope atomic capabilities), plus
-  `to_string`.
+  `to_string`. The floating-point configuration features
+  `fp32_correctly_rounded_divide_sqrt`, `fp32_denormals`, `fp16_denormals`,
+  `fp16_round_to_nearest` and `fp16_round_to_zero` answer on both runtimes
+  (OpenCL `CL_DEVICE_*_FP_CONFIG`, Level Zero `fp32flags` / `fp16flags`); the
+  `fp16_*` ones are false when fp16 is not supported.
 * `device_properties.hpp` — `DeviceProperty`: queryable integers such as
   `max_total_group_size`, `max_local_memory_size`, `simd_width`, `ip_version`,
-  `device_id`.
+  `device_id`. `fp32_config`, `fp64_config` and `fp16_config` are the raw OpenCL
+  `CL_FP_*` bitfields and exist on OpenCL only; Level Zero throws
+  `RuntimeException` for them, as its `ZE_DEVICE_FP_FLAG_*` bits are encoded
+  differently. Use the floating-point configuration features for a portable
+  query.
 * `access_qualifier.hpp` — `AccessQualifier`: `read_write`, `read_only`, `write_only`.
 * `image_properties.hpp` — `ImageDimensions`, `ImageType`, `ImageFormat`,
   `ImageChannelOrder`, `ImagePlane`, `get_pixel_size()`.

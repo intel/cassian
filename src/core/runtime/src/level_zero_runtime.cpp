@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021-2023 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -27,6 +27,7 @@
 #include <cassian/runtime/runtime.hpp>
 #include <cassian/utility/utility.hpp>
 
+#include "level_zero_fp_config.hpp"
 #include "level_zero_runtime.hpp"
 #include "level_zero_wrapper.hpp"
 
@@ -1152,10 +1153,13 @@ bool LevelZeroRuntime::is_feature_supported(const Feature feature) const {
     return (get_device_property(DeviceProperty::fp64_atomics_capabilities) &
             ZE_DEVICE_FP_ATOMIC_EXT_FLAG_LOCAL_MIN_MAX) != 0;
   }
-  case Feature::fp32_correctly_rounded_divide_sqrt: {
-    return (device_module_properties.fp32flags &
-            ZE_DEVICE_FP_FLAG_ROUNDED_DIVIDE_SQRT) != 0;
-  }
+  case Feature::fp32_correctly_rounded_divide_sqrt:
+  case Feature::fp32_denormals:
+  case Feature::fp16_denormals:
+  case Feature::fp16_round_to_nearest:
+  case Feature::fp16_round_to_zero:
+    return detail::level_zero_fp_config_feature(feature,
+                                                device_module_properties);
   case Feature::non_uniform_work_group:
     return get_device_property(DeviceProperty::non_uniform_work_group) != 0;
   case Feature::intel_required_subgroup_size: {

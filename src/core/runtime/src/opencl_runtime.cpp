@@ -1,5 +1,5 @@
 ﻿/*
- * Copyright (C) 2021-2023 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -30,6 +30,7 @@
 #include <cassian/runtime/runtime.hpp>
 #include <cassian/utility/utility.hpp>
 
+#include <opencl_fp_config.hpp>
 #include <opencl_runtime.hpp>
 #include <opencl_wrapper.hpp>
 
@@ -719,9 +720,19 @@ bool OpenCLRuntime::is_feature_supported(const Feature feature) const {
     return (get_device_property(DeviceProperty::fp64_atomics_capabilities) &
             CL_DEVICE_LOCAL_FP_ATOMIC_MIN_MAX_EXT) != 0;
   }
-  case Feature::fp32_correctly_rounded_divide_sqrt: {
-    return (get_device_property(DeviceProperty::fp32_config) &
-            CL_FP_CORRECTLY_ROUNDED_DIVIDE_SQRT) != 0;
+  case Feature::fp32_correctly_rounded_divide_sqrt:
+  case Feature::fp32_denormals:
+  case Feature::fp16_denormals:
+  case Feature::fp16_round_to_nearest:
+  case Feature::fp16_round_to_zero: {
+    const bool fp16_supported = is_feature_supported(Feature::fp16);
+    return detail::opencl_fp_config_feature(
+        feature,
+        static_cast<cl_device_fp_config>(
+            get_device_property(DeviceProperty::fp32_config)),
+        fp16_supported,
+        static_cast<cl_device_fp_config>(
+            get_device_property(DeviceProperty::fp16_config)));
   }
   case Feature::intel_required_subgroup_size: {
     return extensions_.contains("cl_intel_required_subgroup_size");
@@ -864,6 +875,14 @@ int OpenCLRuntime::get_device_property(const DeviceProperty property) const {
     return static_cast<int>(
         cl_get_device_property_at_index<cl_device_fp_config>(
             devices_[0], CL_DEVICE_DOUBLE_FP_CONFIG, 0));
+  case DeviceProperty::fp16_config:
+    // CL_DEVICE_HALF_FP_CONFIG requires cl_khr_fp16.
+    if (extensions_.contains("cl_khr_fp16")) {
+      return static_cast<int>(
+          cl_get_device_property_at_index<cl_device_fp_config>(
+              devices_[0], CL_DEVICE_HALF_FP_CONFIG, 0));
+    }
+    return 0;
   case DeviceProperty::dot_product_capabilities:
     if (extensions_.contains("cl_khr_integer_dot_product")) {
       return static_cast<int>(cl_get_device_property_at_index<
