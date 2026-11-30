@@ -27,6 +27,7 @@
 #include <cassian/runtime/runtime.hpp>
 #include <cassian/utility/utility.hpp>
 
+#include "level_zero_build_status.hpp"
 #include "level_zero_fp_config.hpp"
 #include "level_zero_runtime.hpp"
 #include "level_zero_wrapper.hpp"
@@ -624,11 +625,17 @@ ze_module_handle_t LevelZeroRuntime::ze_create_module(
                                 &module, &build_log_handle);
     if (result != ZE_RESULT_SUCCESS) {
       if (!quiet) {
-        const auto build_log = ze_get_module_build_log(build_log_handle);
-        logging::error() << "Build log:\n" << build_log << '\n';
+        // The build log is a diagnostic; failing to read it must not replace
+        // the status of the failed build.
+        try {
+          logging::error() << "Build log:\n"
+                           << ze_get_module_build_log(build_log_handle) << '\n';
+        } catch (const RuntimeException &e) {
+          logging::error() << "Build log unavailable: " << e.what() << '\n';
+        }
       }
 
-      throw RuntimeException("Failed to create Level Zero module");
+      detail::throw_level_zero_build_error(result);
     }
   } else {
     throw RuntimeException("Invalid program type: " + program_type);

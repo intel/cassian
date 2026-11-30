@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -73,4 +73,22 @@ TEST_CASE("get_max_local_work_size", "") {
                   global_work_size, max_sizes, max_work_size) == reference);
     }
   }
+}
+TEST_CASE("CompilationException is a RuntimeException", "") {
+  REQUIRE_THROWS_AS(throw cassian::CompilationException("build failed"),
+                    cassian::RuntimeException);
+  REQUIRE_THROWS_WITH(throw cassian::CompilationException("build failed"),
+                      "build failed");
+  // A plain RuntimeException is not a rejected build.
+  bool caught_as_compilation = false;
+  bool caught_as_runtime = false;
+  try {
+    throw cassian::RuntimeException("release failed");
+  } catch (const cassian::CompilationException &) {
+    caught_as_compilation = true;
+  } catch (const cassian::RuntimeException &) {
+    caught_as_runtime = true;
+  }
+  REQUIRE(caught_as_runtime);
+  REQUIRE_FALSE(caught_as_compilation);
 }

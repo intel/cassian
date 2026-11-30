@@ -63,8 +63,9 @@ set_target_properties(runtime PROPERTIES PUBLIC_HEADER "${PUBLIC_HEADERS}")
 
 if(BUILD_OCL)
   list(APPEND OCL_PUBLIC_HEADERS)
-  list(APPEND OCL_PRIVATE_HEADERS "src/opencl_fp_config.hpp"
-       "src/opencl_runtime.hpp" "src/opencl_wrapper.hpp")
+  list(APPEND OCL_PRIVATE_HEADERS "src/opencl_build_status.hpp"
+       "src/opencl_fp_config.hpp" "src/opencl_runtime.hpp"
+       "src/opencl_wrapper.hpp")
   list(APPEND OCL_SOURCES "src/opencl_runtime.cpp" "src/opencl_wrapper.cpp")
   target_sources(runtime PRIVATE ${OCL_PRIVATE_HEADERS} ${OCL_PRIVATE_HEADERS}
                                  ${OCL_SOURCES})
@@ -75,8 +76,9 @@ endif()
 
 if(BUILD_L0)
   list(APPEND L0_PUBLIC_HEADERS)
-  list(APPEND L0_PRIVATE_HEADERS "src/level_zero_fp_config.hpp"
-       "src/level_zero_runtime.hpp" "src/level_zero_wrapper.hpp")
+  list(APPEND L0_PRIVATE_HEADERS "src/level_zero_build_status.hpp"
+       "src/level_zero_fp_config.hpp" "src/level_zero_runtime.hpp"
+       "src/level_zero_wrapper.hpp")
   list(APPEND L0_SOURCES "src/level_zero_runtime.cpp"
        "src/level_zero_wrapper.cpp")
   target_sources(runtime PRIVATE ${L0_PUBLIC_HEADERS} ${L0_PRIVATE_HEADERS}

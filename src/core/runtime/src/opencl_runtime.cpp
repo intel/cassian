@@ -30,6 +30,7 @@
 #include <cassian/runtime/runtime.hpp>
 #include <cassian/utility/utility.hpp>
 
+#include <opencl_build_status.hpp>
 #include <opencl_fp_config.hpp>
 #include <opencl_runtime.hpp>
 #include <opencl_wrapper.hpp>
@@ -426,6 +427,17 @@ void OpenCLRuntime::release_sampler(const Sampler &sampler) {
   }
 }
 
+// The build log is a diagnostic; failing to read it must not replace the
+// status of the failed build.
+void OpenCLRuntime::log_build_failure(cl_program program) const {
+  try {
+    logging::error() << "Build log:\n"
+                     << cl_get_program_build_info(program) << '\n';
+  } catch (const RuntimeException &e) {
+    logging::error() << "Build log unavailable: " << e.what() << '\n';
+  }
+}
+
 Kernel OpenCLRuntime::create_kernel(
     const std::string &kernel_name, const std::string &source,
     const std::string &build_options, const std::string &program_type,
@@ -452,10 +464,9 @@ Kernel OpenCLRuntime::create_kernel(
                                    nullptr);
   if (result != CL_SUCCESS) {
     if (!quiet) {
-      const auto build_log = cl_get_program_build_info(program);
-      logging::error() << "Build log:\n" << build_log << '\n';
+      log_build_failure(program);
     }
-    throw RuntimeException("Failed to build OpenCL program");
+    detail::throw_opencl_build_error(result);
   }
 
   cl_kernel kernel =
@@ -725,14 +736,10 @@ bool OpenCLRuntime::is_feature_supported(const Feature feature) const {
   case Feature::fp16_denormals:
   case Feature::fp16_round_to_nearest:
   case Feature::fp16_round_to_zero: {
-    const bool fp16_supported = is_feature_supported(Feature::fp16);
     return detail::opencl_fp_config_feature(
-        feature,
-        static_cast<cl_device_fp_config>(
-            get_device_property(DeviceProperty::fp32_config)),
-        fp16_supported,
-        static_cast<cl_device_fp_config>(
-            get_device_property(DeviceProperty::fp16_config)));
+        feature, extensions_.contains("cl_khr_fp16"),
+        [this] { return get_device_property(DeviceProperty::fp32_config); },
+        [this] { return get_device_property(DeviceProperty::fp16_config); });
   }
   case Feature::intel_required_subgroup_size: {
     return extensions_.contains("cl_intel_required_subgroup_size");
@@ -998,10 +1005,9 @@ std::vector<uint8_t> OpenCLRuntime::create_program_and_get_native_binary(
                                    nullptr);
   if (result != CL_SUCCESS) {
     if (!quiet) {
-      const auto build_log = cl_get_program_build_info(program);
-      logging::error() << "Build log:\n" << build_log << '\n';
+      log_build_failure(program);
     }
-    throw RuntimeException("Failed to build OpenCL program");
+    detail::throw_opencl_build_error(result);
   }
   cl_uint num_devices_associated_with_program = 0;
   result = wrapper_.clGetProgramInfo(

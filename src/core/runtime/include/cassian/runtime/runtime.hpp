@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021-2023 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -1137,6 +1137,19 @@ void Runtime::write_buffer_from_vector<Tfloat>(const Buffer &buffer,
  */
 class RuntimeException : public std::runtime_error {
   using std::runtime_error::runtime_error;
+};
+
+/**
+ * Exception class used when the backend compiler rejects a program: a failed
+ * clBuildProgram or zeModuleCreate. It is a RuntimeException, so existing
+ * handlers keep working, and it is thrown only for a rejected build; a failing
+ * program release, kernel creation or an invalid program type is a plain
+ * RuntimeException. A test that treats a rejected program as an absent
+ * capability catches this type and lets everything else propagate. Compilation
+ * by the offline compiler reports its failure as OfflineCompilerException.
+ */
+class CompilationException : public RuntimeException {
+  using RuntimeException::RuntimeException;
 };
 
 inline void

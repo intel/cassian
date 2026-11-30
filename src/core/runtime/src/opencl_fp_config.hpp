@@ -15,28 +15,35 @@
 namespace cassian::detail {
 
 /**
- * Answer a floating-point configuration Feature from the raw OpenCL bitfields.
+ * Answer a floating-point configuration Feature from the OpenCL bitfields,
+ * reading only the property the Feature is about.
  *
  * @param[in] feature one of the fp32_* or fp16_* configuration features.
- * @param[in] fp32_config value of CL_DEVICE_SINGLE_FP_CONFIG.
  * @param[in] fp16_supported whether the device supports cl_khr_fp16.
- * @param[in] fp16_config value of CL_DEVICE_HALF_FP_CONFIG; ignored when
- * fp16_supported is false.
+ * @param[in] read_fp32_config callable returning CL_DEVICE_SINGLE_FP_CONFIG;
+ * called only for fp32_* features.
+ * @param[in] read_fp16_config callable returning CL_DEVICE_HALF_FP_CONFIG;
+ * called only for fp16_* features when fp16_supported is true.
  * @returns true if the device reports the capability; false for any other
- * feature and for every fp16_* feature when fp16 is not supported.
+ * feature and for every fp16_* feature when fp16 is not supported. An error
+ * from a reader propagates: a failed query is not an absent capability.
  */
-inline bool opencl_fp_config_feature(const Feature feature,
-                                     const cl_device_fp_config fp32_config,
-                                     const bool fp16_supported,
-                                     const cl_device_fp_config fp16_config) {
+template <class Fp32Reader, class Fp16Reader>
+bool opencl_fp_config_feature(const Feature feature, const bool fp16_supported,
+                              Fp32Reader &&read_fp32_config,
+                              Fp16Reader &&read_fp16_config) {
+  const auto fp32_has = [&](const cl_device_fp_config bit) {
+    return (static_cast<cl_device_fp_config>(read_fp32_config()) & bit) != 0;
+  };
   const auto fp16_has = [&](const cl_device_fp_config bit) {
-    return fp16_supported && (fp16_config & bit) != 0;
+    return fp16_supported &&
+           (static_cast<cl_device_fp_config>(read_fp16_config()) & bit) != 0;
   };
   switch (feature) {
   case Feature::fp32_correctly_rounded_divide_sqrt:
-    return (fp32_config & CL_FP_CORRECTLY_ROUNDED_DIVIDE_SQRT) != 0;
+    return fp32_has(CL_FP_CORRECTLY_ROUNDED_DIVIDE_SQRT);
   case Feature::fp32_denormals:
-    return (fp32_config & CL_FP_DENORM) != 0;
+    return fp32_has(CL_FP_DENORM);
   case Feature::fp16_denormals:
     return fp16_has(CL_FP_DENORM);
   case Feature::fp16_round_to_nearest:

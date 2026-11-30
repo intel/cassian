@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021-2023 Intel Corporation
+ * Copyright (C) 2021-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -111,6 +111,8 @@ protected:
   std::vector<int> subdevice_offsets_;
   int root_devices_count_ = 0;
 
+  void log_build_failure(cl_program program) const;
+
   template <class T>
   std::vector<T> cl_get_device_property(cl_device_id device,
                                         cl_device_info param_name) const {
@@ -118,14 +120,14 @@ protected:
     cl_int result =
         wrapper_.clGetDeviceInfo(device, param_name, 0, nullptr, &ret_val_size);
     if (result != CL_SUCCESS) {
-      throw std::runtime_error("Failed to get OpenCL device info.");
+      throw RuntimeException("Failed to get OpenCL device info.");
     }
 
     std::vector<T> ret_val(ret_val_size / sizeof(T));
     result = wrapper_.clGetDeviceInfo(device, param_name, ret_val_size,
                                       ret_val.data(), nullptr);
     if (result != CL_SUCCESS) {
-      throw std::runtime_error("Failed to get OpenCL device info.");
+      throw RuntimeException("Failed to get OpenCL device info.");
     }
     return ret_val;
   }
@@ -136,7 +138,7 @@ protected:
                                     int index) const {
     auto params = cl_get_device_property<T>(device, param_name);
     if (index > params.size() - 1) {
-      throw std::runtime_error("Failed to get OpenCL device property");
+      throw RuntimeException("Failed to get OpenCL device property");
     }
     return params[index];
   }

@@ -6,7 +6,9 @@
  */
 
 #include <cassian/runtime/feature.hpp>
+#include <cassian/runtime/runtime.hpp>
 #include <catch2/catch.hpp>
+#include <level_zero_build_status.hpp>
 #include <level_zero_fp_config.hpp>
 #include <ze_api.h>
 
@@ -60,4 +62,34 @@ TEST_CASE("level_zero_fp_config_feature - fp16", "") {
 
 TEST_CASE("level_zero_fp_config_feature - other features", "") {
   REQUIRE_FALSE(query(ca::Feature::fp16, all_fp_bits, true, all_fp_bits));
+}
+
+TEST_CASE("level zero build status - only a rejected build is a "
+          "CompilationException",
+          "") {
+  SECTION("ZE_RESULT_ERROR_MODULE_BUILD_FAILURE is a rejected module") {
+    REQUIRE(ca::detail::level_zero_build_rejected(
+        ZE_RESULT_ERROR_MODULE_BUILD_FAILURE));
+    REQUIRE_THROWS_AS(ca::detail::throw_level_zero_build_error(
+                          ZE_RESULT_ERROR_MODULE_BUILD_FAILURE),
+                      ca::CompilationException);
+  }
+  SECTION("other statuses are plain runtime errors") {
+    const auto status = GENERATE(
+        ZE_RESULT_ERROR_DEVICE_LOST, ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY,
+        ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY, ZE_RESULT_ERROR_INVALID_ARGUMENT,
+        ZE_RESULT_ERROR_MODULE_LINK_FAILURE);
+    REQUIRE_FALSE(ca::detail::level_zero_build_rejected(status));
+    bool caught_as_compilation = false;
+    bool caught_as_runtime = false;
+    try {
+      ca::detail::throw_level_zero_build_error(status);
+    } catch (const ca::CompilationException &) {
+      caught_as_compilation = true;
+    } catch (const ca::RuntimeException &) {
+      caught_as_runtime = true;
+    }
+    REQUIRE(caught_as_runtime);
+    REQUIRE_FALSE(caught_as_compilation);
+  }
 }
