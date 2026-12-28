@@ -13,9 +13,9 @@
 #include <vector>
 
 template <class T> struct Value {
-  typename T::input_type_1 val_1;
-  typename T::input_type_2 val_2;
-  typename T::input_type_3 val_3;
+  typename T::input_type_1 val_1{};
+  typename T::input_type_2 val_2{};
+  typename T::input_type_3 val_3{};
 
 public:
   Value() = default;

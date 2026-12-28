@@ -12,7 +12,9 @@
 #include <cassian/vector/vector.hpp>
 #include <catch2/catch.hpp>
 #include <common.hpp>
+#include <limits>
 #include <test_config.hpp>
+#include <type_traits>
 
 namespace ca = cassian;
 
@@ -520,15 +522,11 @@ void run_test(const std::vector<DATA_TYPE> &input_a,
 
 template <typename T> T value_with_msb_set() {
   if constexpr (ca::is_vector_v<T>) {
-    using unsigned_type = typename std::make_unsigned_t<ca::scalar_type_v<T>>;
-    return T(value_with_msb_set<unsigned_type>());
+    return T(value_with_msb_set<ca::scalar_type_v<T>>());
+  } else if constexpr (std::is_signed_v<T>) {
+    return std::numeric_limits<T>::min();
   } else {
-    using unsigned_type = typename std::make_unsigned_t<T>;
-    const size_t bits_in_byte = 8;
-    const size_t number_of_bits = sizeof(unsigned_type) * bits_in_byte;
-    unsigned_type value = 0;
-    value = 1ULL << number_of_bits - 1;
-    return T(value);
+    return static_cast<T>(T{1} << (std::numeric_limits<T>::digits - 1));
   }
 }
 

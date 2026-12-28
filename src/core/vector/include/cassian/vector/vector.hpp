@@ -748,7 +748,7 @@ public:
   using is_vector = void; // used for template metaprograming
 
 private:
-  std::array<T, SIZE_IN_MEMORY> data_;
+  std::array<T, SIZE_IN_MEMORY> data_{};
 };
 
 /**

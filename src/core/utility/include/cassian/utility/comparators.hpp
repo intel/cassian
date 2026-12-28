@@ -126,13 +126,13 @@ REFERENCE_TYPE calculate_ulp_distance(RESULT_TYPE result,
     static_assert(std::is_same_v<RESULT_TYPE, REFERENCE_TYPE>);
     return abs(reference - result);
   } else {
-    int reference_frexp_exponent;
+    int reference_frexp_exponent = 0;
     REFERENCE_TYPE normalized_fraction =
         std::frexp(reference, &reference_frexp_exponent);
     const int reference_exponent = reference_frexp_exponent - 1;
     const int min_exponent = std::numeric_limits<RESULT_TYPE>::min_exponent - 1;
     const int mantissa_length = std::numeric_limits<RESULT_TYPE>::digits;
-    int ulp_exponent;
+    int ulp_exponent = 0;
     if (normalized_fraction != 0.5) {
       ulp_exponent =
           std::max(reference_exponent, min_exponent) - mantissa_length + 1;
